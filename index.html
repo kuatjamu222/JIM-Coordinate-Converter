@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a5f">
+<meta name="description" content="Converter koordinat DD, DMS, UTM + batch Excel untuk geologist tambang. Bisa offline.">
+<title>Converter Koordinat Tambang</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="app-header">
+  <h1>CONVERTER KOORDINAT</h1>
+  <p class="sub">DD | DMS | UTM + Excel</p>
+  <div class="badges"><span id="badgeZona">Zona 50S</span><span>Datum: WGS84</span></div>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist">
+    <button class="tab aktif" data-tab="dd" onclick="pindahTab('dd')">DD → DMS &amp; UTM</button>
+    <button class="tab" data-tab="dms" onclick="pindahTab('dms')">DMS → DD &amp; UTM</button>
+    <button class="tab" data-tab="utm" onclick="pindahTab('utm')">UTM → DD &amp; DMS</button>
+  </nav>
+
+  <section class="panel" id="tab-dd">
+    <label>Nama Titik<input id="namaTitik" placeholder="TITIK-001"></label>
+    <div class="grid2">
+      <label>Latitude DD<input id="latDD" inputmode="decimal" placeholder="-2.123456"></label>
+      <label>Longitude DD<input id="lonDD" inputmode="decimal" placeholder="115.123456" oninput="deteksiZonaOtomatis(this.value)"></label>
+    </div>
+    <label>Zona UTM (otomatis dari longitude, bisa diubah)<select id="zonaDD"></select></label>
+    <p class="error" id="errDD"></p>
+    <div class="btns">
+      <button class="btn biru" onclick="convertDD()">CONVERT</button>
+      <button class="btn abu" onclick="salinHasil()">SALIN HASIL</button>
+      <button class="btn hijau" onclick="tambahKeTabel()">TAMBAH KE TABEL</button>
+      <button class="btn merah" onclick="hapusInput('dd')">HAPUS</button>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-dms" hidden>
+    <label>Nama Titik<input id="namaDMS" placeholder="TITIK-001"></label>
+    <fieldset><legend>Latitude</legend>
+      <div class="grid4">
+        <label>Derajat (°)<input id="latD" inputmode="numeric" placeholder="2"></label>
+        <label>Menit (')<input id="latM" inputmode="numeric" placeholder="7"></label>
+        <label>Detik (")<input id="latS" inputmode="decimal" placeholder="24.44"></label>
+        <label>Arah<select id="latA"><option>S</option><option>N</option></select></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Longitude</legend>
+      <div class="grid4">
+        <label>Derajat (°)<input id="lonD" inputmode="numeric" placeholder="115"></label>
+        <label>Menit (')<input id="lonM" inputmode="numeric" placeholder="7"></label>
+        <label>Detik (")<input id="lonS" inputmode="decimal" placeholder="24.44"></label>
+        <label>Arah<select id="lonA"><option>E</option><option>W</option></select></label>
+      </div>
+    </fieldset>
+    <p class="error" id="errDMS"></p>
+    <div class="btns">
+      <button class="btn biru" onclick="convertDMS()">CONVERT</button>
+      <button class="btn hijau" onclick="tambahKeTabel()">TAMBAH KE TABEL</button>
+      <button class="btn merah" onclick="hapusInput('dms')">HAPUS</button>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-utm" hidden>
+    <label>Nama Titik<input id="namaUTM" placeholder="TITIK-001"></label>
+    <div class="grid2">
+      <label>Easting (X)<input id="utmE" inputmode="decimal" placeholder="567123.45"></label>
+      <label>Northing (Y)<input id="utmN" inputmode="decimal" placeholder="9765432.10"></label>
+      <label>Zona<input id="utmZ" inputmode="numeric" value="50"></label>
+      <label>Hemisphere<select id="utmH"><option>S</option><option>N</option></select></label>
+    </div>
+    <p class="error" id="errUTM"></p>
+    <div class="btns">
+      <button class="btn biru" onclick="convertUTM()">CONVERT</button>
+      <button class="btn hijau" onclick="tambahKeTabel()">TAMBAH KE TABEL</button>
+      <button class="btn merah" onclick="hapusInput('utm')">HAPUS</button>
+    </div>
+  </section>
+
+  <section class="hasil" aria-live="polite">
+    <div class="kotak dd"><h3>DD</h3><p id="hDD">Lat: –<br>Lon: –</p><button class="btn abu kecil" onclick="salinKotak('hDD')">SALIN</button></div>
+    <div class="kotak dms"><h3>DMS</h3><p id="hDMS">Lat: –<br>Lon: –</p><button class="btn abu kecil" onclick="salinKotak('hDMS')">SALIN</button></div>
+    <div class="kotak utm"><h3>UTM</h3><p id="hUTM">Zona: –<br>Easting: –<br>Northing: –</p><button class="btn abu kecil" onclick="salinKotak('hUTM')">SALIN</button></div>
+  </section>
+
+  <section class="card">
+    <h2>DAFTAR TITIK (BATCH)</h2>
+    <div class="btns">
+      <button class="btn biru" onclick="pindahTab('dd');document.getElementById('namaTitik').focus()">Tambah Titik Manual</button>
+      <button class="btn biru" onclick="document.getElementById('fileInput').click()">Upload Excel</button>
+      <button class="btn abu" onclick="downloadContohExcel()">Download Contoh Excel</button>
+      <button class="btn hijau" onclick="exportExcel()">Export Excel</button>
+      <button class="btn hijau" onclick="exportCSV()">Export CSV</button>
+      <button class="btn merah" onclick="hapusSemua()">Hapus Semua</button>
+    </div>
+    <div class="tabel-wrap">
+      <table>
+        <thead><tr><th>No</th><th>Nama Titik</th><th>DD Lat</th><th>DD Lon</th><th>DMS Lat</th><th>DMS Lon</th><th>UTM Easting</th><th>UTM Northing</th><th>Zona</th><th>Aksi</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="total">Total Titik: <b id="totalTitik">0</b></p>
+  </section>
+
+  <section class="card">
+    <h2>Upload Excel / CSV</h2>
+    <div id="dropZone" class="drop" tabindex="0" onclick="document.getElementById('fileInput').click()">
+      Seret file Excel / CSV ke sini atau klik untuk pilih<br><small>.xlsx, .xls, .csv</small>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+    <div id="uploadPanel" hidden>
+      <p id="infoFile" class="info"></p>
+      <div class="tabel-wrap"><table id="previewTabel"></table></div>
+      <label>Jenis koordinat di file<select id="modeBatch" onchange="ubahModeBatch()"><option value="dd">DD (Latitude / Longitude)</option><option value="utm">UTM (Easting / Northing)</option></select></label>
+      <div class="grid2">
+        <label>Kolom Nama Titik ada di kolom apa?<select id="kolNama"></select></label>
+        <label>Kolom Keterangan<select id="kolKet"></select></label>
+        <label id="lblLat">Kolom Latitude ada di kolom apa?<select id="kolLat"></select></label>
+        <label id="lblLon">Kolom Longitude ada di kolom apa?<select id="kolLon"></select></label>
+      </div>
+      <div class="grid2" id="utmBatchOpt" hidden>
+        <label>Zona UTM<input id="batchZona" inputmode="numeric" value="50"></label>
+        <label>Hemisphere<select id="batchHemi"><option>S</option><option>N</option></select></label>
+      </div>
+      <button class="btn biru penuh" onclick="convertBatch()">CONVERT SEMUA</button>
+      <p id="progress" class="info"></p>
+      <pre id="logError" class="log" hidden></pre>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="converter.js"></script>
+<script src="excel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
