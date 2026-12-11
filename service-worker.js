@@ -1,5 +1,5 @@
 /* service-worker.js — cache-first agar aplikasi jalan offline */
-const CACHE = 'converter-koordinat-v1';
+const CACHE = 'converter-koordinat-v2';
 const FILES = ['./', './index.html', './style.css', './app.js', './converter.js', './excel.js', './manifest.json', './icon-192.png', './icon-512.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
 
